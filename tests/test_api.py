@@ -24,3 +24,14 @@ def test_check_example_flags_the_planted_errors():
 def test_validation():
     assert client.post("/api/check", json={"source": "", "summary": "x"}).status_code == 422
     assert client.post("/api/check", json={"source": "x" * 60_001, "summary": "x"}).status_code == 422
+
+
+def test_semantic_field_default_off_and_fallback(monkeypatch):
+    import claimcheck.semantic as sem
+    monkeypatch.setenv("CLAIMCHECK_NLI_MODEL", "/nonexistent/claimcheck-model")
+    sem._CACHE.clear()
+    ex = client.get("/api/example").json()
+    assert client.post("/api/check", json=ex).json()["semantic"]["requested"] is False
+    r = client.post("/api/check", json={**ex, "semantic": True})
+    assert r.status_code == 200 and r.json()["semantic"]["notice"]
+    sem._CACHE.clear()
