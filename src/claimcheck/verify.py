@@ -24,7 +24,7 @@ known""".split())
 
 @dataclass
 class Issue:
-    type: str            # MEDICATION DOSE NUMERIC TEMPORAL NEGATION UNSUPPORTED_FACT
+    type: str            # MEDICATION DOSE NUMERIC TEMPORAL NEGATION UNSUPPORTED_FACT SEMANTIC
     kind: str            # contradicted | unsupported
     severity: str        # critical | major | minor
     detail: str
