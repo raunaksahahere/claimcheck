@@ -51,6 +51,7 @@ only where the rules found nothing.
 against a lexical-overlap baseline. Synthetic and templated, so numbers are optimistic. See README limitations.
 
 ## Interfaces
+- Default: `claimcheck` opens a numbered menu (`tui.py`); `claimcheck check ...` for scripts.
 - Library: `claimcheck.check(source, summary) -> Report`
 - CLI: `claimcheck check --source s.txt --summary m.txt`
 - HTTP: `POST /api/check`, UI at `/`
@@ -58,5 +59,6 @@ against a lexical-overlap baseline. Synthetic and templated, so numbers are opti
 ## Roadmap
 - v0.1 rules engine, synthetic eval, API + UI
 - v0.2 optional NLI layer (ONNX, CPU) with graceful fallback (this release)
-- v0.3 MIMIC-IV evaluation once credentialed access is granted; calibrate the NLI thresholds on held-out data
+- v0.3 run `eval/mimic.py` on MIMIC-IV-Note once credentialed access is granted; fix lexical false alarms on paraphrases
+  (let strong NLI entailment clear a lexical-only flag); re-calibrate thresholds on more labelled errors
 - later: optional LLM judge; fine-tune an NLI model on clinical text; spelled-out numbers, RxNorm vocabulary

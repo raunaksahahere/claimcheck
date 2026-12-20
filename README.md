@@ -13,22 +13,60 @@ negation errors do the most harm. Automatic text-overlap metrics do not catch th
 that sits between any summarizer and the clinician, runs on a laptop CPU, and sends nothing off the machine.
 
 ## Quick start
+
+### Installers (no Python needed): type `claimcheck` in a terminal
+| OS | File | Installs to | How |
+|---|---|---|---|
+| Debian / Ubuntu | `claimcheck_<version>_amd64.deb` | `/usr/bin/claimcheck` | `sudo apt install ./claimcheck_<version>_amd64.deb` |
+| Windows | `claimcheck-setup-<version>.exe` | `%LOCALAPPDATA%\Programs\claimcheck`, added to PATH | run it, then open a **new** PowerShell |
+| macOS | `claimcheck-<version>-macos-<arm64/x86_64>.pkg` | `/usr/local/bin/claimcheck` | double-click, or `sudo installer -pkg <file> -target /` |
+
+They are built by `.github/workflows/release.yml` (one job per OS, because PyInstaller cannot cross-compile). Only the
+`.deb` has been built and run on a real machine so far; the Windows and macOS jobs are written but **have not been run**.
+The installers are **unsigned**: Windows SmartScreen will warn ("More info", "Run anyway") and macOS Gatekeeper will
+block the first launch (right-click the `.pkg`, Open; or `xattr -d com.apple.quarantine <file>`). Signing needs a
+code-signing certificate (Windows) or an Apple Developer ID (macOS). The installers bundle the optional semantic layer
+but not the model: it downloads about 270 MB on first use of the semantic check.
+
+### From source
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/claimcheck serve            # web UI at http://127.0.0.1:8000, click "Load example"
-.venv/bin/claimcheck check --source note.txt --summary summary.txt
-.venv/bin/pytest                      # 33 tests (3 need the semantic model and are skipped without it)
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"      # add ,semantic for the NLI layer
+.venv/bin/claimcheck                                            # numbered menu
+.venv/bin/pytest
 ```
-Optional semantic layer (catches meaning-level errors the rules miss; CPU, ONNX Runtime):
+
+### Using it
+Run `claimcheck` with no arguments in a terminal and pick a number:
+```
+  1) Check a summary against a source note      (from a file path, or paste text and finish with END)
+  2) Try the built-in example
+  3) Toggle semantic check (currently off)
+  4) Save the last report to a file
+  5) Help: how to read results, limitations
+  6) Start the optional web interface
+  0) Quit
+```
+Scripting and automation use subcommands. The exit code is 1 when risk is high or medium.
 ```bash
-.venv/bin/pip install -e ".[semantic]"        # downloads cross-encoder/nli-deberta-v3-xsmall on first use (~270 MB)
-.venv/bin/claimcheck check --source note.txt --summary summary.txt --semantic
+claimcheck check --source note.txt --summary summary.txt [--semantic] [--json]
+claimcheck --version
 ```
-It is off by default. If the extra or the model is missing, `--semantic` falls back to rules only and the report's
-`semantic.notice` says so. Model and thresholds are set with `CLAIMCHECK_NLI_MODEL`, `CLAIMCHECK_NLI_CONTRA`,
-`CLAIMCHECK_NLI_NEUTRAL`.
-Python: `from claimcheck import check; report = check(source, summary)`.
-HTTP: `POST /api/check {"source": "...", "summary": "...", "semantic": false}`.
+Python: `from claimcheck import check; report = check(source, summary, semantic=False)`.
+
+### Semantic layer (optional)
+`pip install -e ".[semantic]"` adds an NLI model (cross-encoder/nli-deberta-v3-xsmall, ONNX Runtime, CPU) that catches
+meaning-level errors the rules miss. It is off by default. If the extra or the model is missing, `--semantic` falls
+back to rules only and the report's `semantic.notice` says so. Settings: `CLAIMCHECK_NLI_MODEL`,
+`CLAIMCHECK_NLI_CONTRA` (0.99), `CLAIMCHECK_NLI_NEUTRAL` (0.999).
+
+### Web / API server and Docker (optional)
+```bash
+pip install -e ".[web]" && claimcheck serve            # http://127.0.0.1:8000, POST /api/check, GET /api/health
+docker build -t claimcheck . && docker run -p 8000:8000 claimcheck
+docker build --build-arg EXTRAS=web,semantic -t claimcheck-nli .     # with the NLI layer
+```
+The container runs as a non-root user and has a health check. The API has **no authentication, rate limiting or TLS**;
+put it behind a reverse proxy and do not expose it to the internet as is.
 
 ## What it detects
 | Type | Example |
@@ -72,6 +110,27 @@ true positives scored 0.999 and the highest clean claim scored 0.975. With only 
 other notes. Neutral scores were 0.99+ even on clean claims, because retrieval gives the model partial evidence, so
 the neutral to `unsupported` mapping is close to switched off. No SEMANTIC `unsupported` issue was exercised in the evaluation.
 
+**Held-out meaning-level set** (`eval/semantic_cases.py`: 8 notes, 50 claims, 20 errors that are paraphrase/meaning
+errors such as "surgical fixation" vs splint, "declined" vs "chose"). I wrote it from clinical truth before running the
+semantic layer, and the thresholds were fixed before it existed, so this is closer to held-out than the sets above.
+It is still tiny.
+
+| | detected errors | false alarms on 30 clean claims |
+|---|---|---|
+| Rules only | 14 / 20 | **10 / 30** |
+| Rules + semantic | 19 / 20 | 10 / 30 |
+
+Two findings. (1) The semantic layer caught 5 of the 6 errors the rules missed, and added no false alarm (the one miss
+is "Chest x-ray showed pneumonia", scored 0.9735, under the 0.99 threshold). (2) **The rules engine itself raises 10
+false alarms on these clean paraphrases**, almost all from the lexical "not found in the source" check ("kidney
+infection" vs pyelonephritis, "oral cephalosporin" vs cefpodoxime). The semantic layer can only add issues, so it does
+not reduce them. This is the biggest weakness the new set exposed: the hard set (9 cases) did not show it.
+
+**Threshold calibration** (`eval/calibrate.py`, output in `docs/calibration.txt`). Contradiction at 0.99 gave 0 new
+false alarms on 422 tuning claims and on the 20 held-out clean claims; lowering to 0.975 gained no more on the tuning
+data and added 4 false alarms. Neutral-to-unsupported never caught an error at any threshold and added up to 59 false
+alarms at 0.9, so it stays at 0.999 (practically off). Only 8 errors are in the calibration data, so the bounds are wide.
+
 **Known misses of the rules engine (the semantic layer catches both on this set):**
 - "Metformin was *discontinued permanently*" when the source says "held, will be resumed in 2 weeks".
 - "Psychiatry recommended *inpatient* admission" when the source says outpatient therapy. No negation cue, only meaning.
@@ -95,14 +154,22 @@ plain text overlap cannot find these errors. The hard set above is the more hone
   claim or miss a wrong one. Its first version over-flagged drug claims on the synthetic set (5.5% false alarms) because
   unrelated drug lines were used as evidence; a relevance filter fixed that, which is a reminder these results come from
   tuning on small and synthetic data.
-- Plans: MIMIC-IV evaluation (credentialed access required), calibrating the NLI thresholds on held-out data, optional LLM judge.
+- Not evaluated on real clinical text. `eval/mimic.py` is a ready harness for MIMIC-IV-Note (credentialed access
+  required, run locally, nothing leaves the machine) but it has **never been run on real data**; its automatic
+  controls only ran on my hand-written notes.
+- The thresholds were calibrated on 8 errors in total. The rules' lexical check over-flags paraphrases (see above).
+- Plans: run `eval/mimic.py` on MIMIC-IV-Note, fix the lexical false alarms (for example let strong NLI entailment
+  clear a lexical-only flag), optional LLM judge.
 
 ## Layout
 ```
-src/claimcheck/  text.py entities.py retrieval.py verify.py omissions.py pipeline.py  (engine)
+src/claimcheck/  tui.py cli.py (menu and commands)
+                 text.py entities.py retrieval.py verify.py omissions.py pipeline.py  (engine)
                  semantic.py                                                          (optional NLI layer)
                  api.py cli.py static/index.html                                      (interfaces)
                  data.py                                                              (synthetic cases)
-eval/            run_eval.py (synthetic)  run_hard.py + hard_cases.py (hand-written); both take --semantic
+packaging/       build.py build_deb.sh claimcheck.iss build_pkg_macos.sh (installers); Dockerfile, .github/workflows
+eval/            calibrate.py semantic_cases.py mimic.py
+                 run_eval.py (synthetic)  run_hard.py + hard_cases.py (hand-written); both take --semantic
 tests/           unit, API and regression tests
 ```
