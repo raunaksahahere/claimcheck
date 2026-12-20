@@ -29,13 +29,23 @@ Name: "{autoprograms}\claimcheck"; Filename: "{app}\claimcheck.exe"
 
 [Registry]
 ; per-user install writes HKCU, an all-users install (admin) writes HKLM
-Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsPath(HKCU, 'Environment') and not IsAdminInstallMode
-Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsPath(HKLM, 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment') and IsAdminInstallMode
+Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsUserPath
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsMachinePath
 
 [Code]
-function NeedsPath(Root: Integer; Key: string): Boolean;
+function InPath(Root: Integer; Key: string): Boolean;
 var Paths: string;
 begin
-  if not RegQueryStringValue(Root, Key, 'Path', Paths) then begin Result := True; exit; end;
-  Result := Pos(';' + Uppercase(ExpandConstant('{app}')) + ';', ';' + Uppercase(Paths) + ';') = 0;
+  if not RegQueryStringValue(Root, Key, 'Path', Paths) then begin Result := False; exit; end;
+  Result := Pos(';' + Uppercase(ExpandConstant('{app}')) + ';', ';' + Uppercase(Paths) + ';') > 0;
+end;
+
+function NeedsUserPath: Boolean;
+begin
+  Result := (not IsAdminInstallMode) and (not InPath(HKCU, 'Environment'));
+end;
+
+function NeedsMachinePath: Boolean;
+begin
+  Result := IsAdminInstallMode and (not InPath(HKLM, 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment'));
 end;

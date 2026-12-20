@@ -6,6 +6,12 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
   linux:
     runs-on: ubuntu-latest
@@ -22,8 +28,14 @@ jobs:
           sudo dpkg -i dist/claimcheck_*.deb
           claimcheck --version
           printf '2\n0\n' | claimcheck menu | grep -q "risk=high"
-      - uses: actions/upload-artifact@v4
-        with: { name: linux, path: "dist/*.deb" }
+      - name: Attach to GitHub release (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "claimcheck $GITHUB_REF_NAME" \
+              --notes "Research prototype. Not a medical device, not clinically validated. Installers are unsigned (see README)." || true
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber dist/*.deb
 
   windows:
     runs-on: windows-latest
@@ -40,14 +52,21 @@ jobs:
         run: |
           VERSION=$(python -c "import re;print(re.search(r'version = \"(.+?)\"', open('pyproject.toml').read()).group(1))")
           "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "//DAppVersion=$VERSION" packaging/claimcheck.iss
-      - uses: actions/upload-artifact@v4
-        with: { name: windows, path: "dist/claimcheck-setup-*.exe" }
+      - name: Attach to GitHub release (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "claimcheck $GITHUB_REF_NAME" \
+              --notes "Research prototype. Not a medical device, not clinically validated. Installers are unsigned (see README)." || true
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber dist/claimcheck-setup-*.exe
 
   macos:
     strategy:
       matrix:
-        os: [macos-14, macos-13]     # Apple silicon and Intel
+        os: [macos-latest, macos-15-intel]     # Apple silicon and Intel
     runs-on: ${{ matrix.os }}
+    continue-on-error: true   # macOS runners may be unavailable on private repos; do not block Linux/Windows
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -56,18 +75,11 @@ jobs:
       - run: python packaging/build.py
       - run: dist/claimcheck --version
       - run: packaging/build_pkg_macos.sh
-      - uses: actions/upload-artifact@v4
-        with: { name: "macos-${{ matrix.os }}", path: "dist/*.pkg" }
-
-  publish:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows, macos]
-    runs-on: ubuntu-latest
-    permissions: { contents: write }
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: artifacts }
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: artifacts/**/*
-          body: "Research prototype. Not a medical device, not clinically validated. Installers are unsigned (see README)."
+      - name: Attach to GitHub release (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "claimcheck $GITHUB_REF_NAME" \
+              --notes "Research prototype. Not a medical device, not clinically validated. Installers are unsigned (see README)." || true
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber dist/*.pkg
