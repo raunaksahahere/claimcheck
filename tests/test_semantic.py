@@ -114,3 +114,14 @@ def test_semantic_hard_set_no_false_alarms():
     from run_hard import evaluate
     r = evaluate(verbose=False, semantic=True)
     assert r["false_positives"] == 0 and r["detected"] >= 17
+
+
+@needs_model
+def test_heldout_semantic_cases_no_new_false_alarms():
+    """Held-out meaning-level set (eval/semantic_cases.py): default thresholds must add no false alarm on claims
+    the rules passed, and catch most of the errors the rules missed."""
+    from calibrate import gather
+    rows = [r for r in gather(sem.get_verifier()[0], 0, 21) if r["split"] == "heldout"]
+    fa = sum(sem.semantic_issue(sem.NLIResult(r["label"], r["score"], {})) is not None for r in rows if not r["error"])
+    gain = sum(sem.semantic_issue(sem.NLIResult(r["label"], r["score"], {})) is not None for r in rows if r["error"])
+    assert fa == 0 and gain >= 5

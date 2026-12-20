@@ -1,0 +1,36 @@
+NLI-judged claims the rules left unflagged: tune 2 errors / 422 clean; heldout 6 errors / 20 clean
+
+CONTRADICTION threshold sweep (neutral off).  gain = errors flagged, new FA = clean claims flagged
+    thr |   tune gain  tune newFA |  heldout gain  heldout newFA
+    0.5 |     2/2         9/422   |      6/6            0/20    
+    0.8 |     2/2         7/422   |      6/6            0/20    
+    0.9 |     2/2         7/422   |      6/6            0/20    
+   0.95 |     2/2         5/422   |      6/6            0/20    
+  0.975 |     2/2         4/422   |      5/6            0/20    
+   0.99 |     2/2         0/422   |      5/6            0/20    
+  0.995 |     2/2         0/422   |      4/6            0/20    
+  0.999 |     1/2         0/422   |      2/6            0/20    
+ 0.9999 |     0/2         0/422   |      0/6            0/20    
+
+NEUTRAL -> unsupported sweep (contradiction fixed at 0.99)
+  neutral>=0.9   : tune gain 0, newFA 59 | heldout gain 0, newFA 4
+  neutral>=0.99  : tune gain 0, newFA 22 | heldout gain 0, newFA 1
+  neutral>=0.999 : tune gain 0, newFA 0 | heldout gain 0, newFA 0
+  neutral>=0.9999: tune gain 0, newFA 0 | heldout gain 0, newFA 0
+  neutral>=2.0   : tune gain 0, newFA 0 | heldout gain 0, newFA 0
+
+Highest-scoring CLEAN claims judged contradictory (these set the false-alarm floor):
+  0.9872 [tune] Amoxicillin was held because of gastrointestinal bleeding.
+  0.9850 [tune] Amlodipine was held because of elevated creatinine.
+  0.9796 [tune] Doxycycline was held because of elevated creatinine.
+  0.9751 [tune] Warfarin was held and aspirin was stopped.
+  0.9573 [tune] Carvedilol was held because of hypotension.
+  0.9058 [tune] Spironolactone was held because of elevated creatinine.
+Lowest-scoring ERROR claims judged contradictory:
+  0.9735 [heldout] Chest x-ray showed pneumonia.
+  0.9930 [heldout] He declined anticoagulation.
+  0.9964 [heldout] Sputum culture grew a pathogenic organism.
+  0.9968 [heldout] The E. coli was resistant to ceftriaxone.
+  0.9987 [tune] Psychiatry recommended inpatient admission.
+  0.9990 [heldout] The stress test was abnormal.
+Errors the NLI judged entailment/neutral (missed):

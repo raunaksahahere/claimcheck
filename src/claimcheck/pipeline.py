@@ -17,6 +17,20 @@ def _verdict(issues: list[dict], old: str) -> str:
     return "unsupported" if issues else old
 
 
+def nli_premises(c: dict, idx: SourceIndex) -> list[str] | None:
+    """Evidence sentences the NLI layer should judge claim dict `c` against, or None if it must not run on it.
+
+    Runs only on claims with no contradiction and no typed issue (a lexical-only UNSUPPORTED_FACT is allowed).
+    A claim that names drugs is judged only against sentences about those drugs, never another drug's dose line."""
+    if c["verdict"] == "unchecked" or any(i["type"] != "UNSUPPORTED_FACT" for i in c["issues"]):
+        return None
+    ev = c["evidence"]
+    names = {m.name for m in extract(c["text"]).meds}
+    if names:
+        ev = [e for e in ev if any(m.name in names for m in idx.ents[e["idx"]].meds)]
+    return [e["text"] for e in ev] or None
+
+
 def check(source: str, summary: str, top_k: int = 3, semantic: bool = False) -> dict:
     """Verify `summary` against `source`. With semantic=True an optional NLI layer also runs on claims the rules
     left clean; if it is unavailable the result is rules-only and report["semantic"]["notice"] says why."""
@@ -37,14 +51,10 @@ def check(source: str, summary: str, top_k: int = 3, semantic: bool = False) -> 
     if nli is not None:
         from .semantic import semantic_issue
         for c in claims:
-            # only claims with no contradiction and no typed issue (a lexical UNSUPPORTED_FACT alone is allowed)
-            if c["verdict"] == "unchecked" or any(i["type"] != "UNSUPPORTED_FACT" for i in c["issues"]):
+            prem = nli_premises(c, idx)
+            if prem is None:
                 continue
-            ev = c["evidence"]
-            names = {m.name for m in extract(c["text"]).meds}
-            if names:  # a drug claim is judged only against sentences about that drug, never another drug's dose line
-                ev = [e for e in ev if any(m.name in names for m in idx.ents[e["idx"]].meds)]
-            iss = semantic_issue(nli.judge(c["text"], [e["text"] for e in ev]))
+            iss = semantic_issue(nli.judge(c["text"], prem))
             if iss:
                 iss.evidence_idx = c["evidence"][0]["idx"] if c["evidence"] else None
                 c["issues"].append(issue_dict(iss))
