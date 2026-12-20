@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" aria-labelledby="title desc">
+  <title id="title">claimcheck</title>
+  <desc id="desc">Check an LLM-written clinical summary against its source note. Every claim gets a verdict and the evidence behind it. Runs locally on a CPU. An illustrative report shows one supported claim and two contradicted claims.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1222"/>
+      <stop offset="0.55" stop-color="#10223a"/>
+      <stop offset="1" stop-color="#0f2e3d"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#7dd3fc"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.045"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="340" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="340" rx="24" fill="url(#grid)"/>
+
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+    <text x="72" y="130" font-size="96" font-weight="800" letter-spacing="-4" fill="url(#word)">claimcheck</text>
+    <text x="76" y="190" font-size="25" fill="#cbd5e1">Check a clinical summary against its source note.</text>
+    <text x="76" y="224" font-size="18" fill="#94a3b8">A verdict and evidence for every claim. Runs locally on a CPU.</text>
+    <g font-size="13" font-weight="700" letter-spacing="0.8">
+      <rect x="76" y="254" width="132" height="34" rx="17" fill="#22d3ee" fill-opacity="0.12" stroke="#22d3ee" stroke-opacity="0.7"/>
+      <text x="142" y="276" text-anchor="middle" fill="#67e8f9">RULES + NLI</text>
+      <rect x="220" y="254" width="126" height="34" rx="17" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.8"/>
+      <text x="283" y="276" text-anchor="middle" fill="#bae6fd">CPU ONLY</text>
+      <rect x="358" y="254" width="150" height="34" rx="17" fill="#4ade80" fill-opacity="0.12" stroke="#4ade80" stroke-opacity="0.7"/>
+      <text x="433" y="276" text-anchor="middle" fill="#bbf7d0">NOTES STAY LOCAL</text>
+    </g>
+
+    <rect x="680" y="40" width="528" height="260" rx="14" fill="#0b1222" fill-opacity="0.82" stroke="#475569" stroke-opacity="0.65"/>
+    <path d="M680 82H1208" stroke="#334155"/>
+    <circle cx="702" cy="61" r="4" fill="#f87171"/>
+    <circle cx="718" cy="61" r="4" fill="#fbbf24"/>
+    <circle cx="734" cy="61" r="4" fill="#4ade80"/>
+    <text x="1186" y="66" font-size="12" letter-spacing="1.5" fill="#94a3b8" text-anchor="end">REPORT</text>
+  </g>
+
+  <g font-family="'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="14">
+    <rect x="700" y="98" width="38" height="22" rx="5" fill="#22c55e" fill-opacity="0.14" stroke="#22c55e" stroke-opacity="0.55"/>
+    <text x="719" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#86efac">OK</text>
+    <text x="750" y="114" fill="#d1fae5">CT of the head showed no hemorrhage.</text>
+
+    <rect x="700" y="136" width="38" height="22" rx="5" fill="#ef4444" fill-opacity="0.14" stroke="#ef4444" stroke-opacity="0.6"/>
+    <text x="719" y="152" text-anchor="middle" font-size="12" font-weight="700" fill="#fca5a5">XX</text>
+    <text x="750" y="152" fill="#fee2e2">Atorvastatin was increased to 40 mg.</text>
+    <text x="750" y="173" font-size="12" fill="#f87171">DOSE · summary 40 mg, source 20 / 80 mg</text>
+
+    <rect x="700" y="192" width="38" height="22" rx="5" fill="#ef4444" fill-opacity="0.14" stroke="#ef4444" stroke-opacity="0.6"/>
+    <text x="719" y="208" text-anchor="middle" font-size="12" font-weight="700" fill="#fca5a5">XX</text>
+    <text x="750" y="208" fill="#fee2e2">Aspirin was continued.</text>
+    <text x="750" y="229" font-size="12" fill="#f87171">MEDICATION · source says it was stopped</text>
+  </g>
+  <path d="M700 247H1188" stroke="#334155"/>
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+    <circle cx="710" cy="271" r="8" fill="#f59e0b" fill-opacity="0.16" stroke="#fbbf24"/>
+    <text x="710" y="275" font-size="11" font-weight="700" text-anchor="middle" fill="#fbbf24">!</text>
+    <text x="728" y="276" font-size="16" font-weight="600" fill="#fcd34d">Allergy to codeine omitted</text>
+    <text x="1188" y="276" font-size="12" text-anchor="end" fill="#64748b">illustrative report</text>
+  </g>
+</svg>
