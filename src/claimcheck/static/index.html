@@ -1,1 +1,167 @@
-<!doctype html><title>claimcheck</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claimcheck: verify clinical summaries against their source</title>
+<style>
+  :root{--bg:#f7f7f5;--card:#fff;--ink:#1d2433;--mute:#5b6577;--line:#e3e5ea;--accent:#1f4fd8;
+        --red:#b42318;--redbg:#fee4e2;--amb:#93370d;--ambbg:#fef0c7;--grn:#067647;--grnbg:#d1fadf;}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px;border-bottom:1px solid var(--line);background:var(--card);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+  header h1{margin:0;font-size:20px;letter-spacing:-.01em}
+  header p{margin:0;color:var(--mute);font-size:14px}
+  main{max-width:1180px;margin:0 auto;padding:22px 28px 60px}
+  .inputs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:860px){.inputs,.results{grid-template-columns:1fr!important}}
+  label{display:block;font-weight:600;font-size:13px;margin-bottom:6px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+  textarea{width:100%;min-height:250px;padding:12px;border:1px solid var(--line);border-radius:8px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card);color:var(--ink);resize:vertical}
+  textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .bar{display:flex;gap:10px;margin:14px 0 6px;align-items:center;flex-wrap:wrap}
+  button{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.6;cursor:wait}
+  .hint{color:var(--mute);font-size:13px}
+  #err{color:var(--red);font-weight:600}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 14px}
+  .chip{padding:5px 11px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card)}
+  .chip.red{background:var(--redbg);color:var(--red);border-color:#fda29b}
+  .chip.amb{background:var(--ambbg);color:var(--amb);border-color:#fec84b}
+  .chip.grn{background:var(--grnbg);color:var(--grn);border-color:#6ce9a6}
+  .results{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .card h2{margin:0 0 10px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+  #summaryView{font-size:15.5px;line-height:1.9;white-space:pre-wrap}
+  .claim{border-radius:5px;padding:1px 3px;cursor:pointer;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .claim.supported{border-bottom:2px solid #6ce9a6}
+  .claim.unsupported{background:var(--ambbg);border-bottom:2px solid #f79009}
+  .claim.contradicted{background:var(--redbg);border-bottom:2px solid #d92d20}
+  .claim.unchecked{border-bottom:2px dotted #98a2b3}
+  .claim.sel{outline:2px solid var(--accent);outline-offset:1px}
+  .claim .tag{font-size:11px;font-weight:700;margin-left:4px;vertical-align:super}
+  .contradicted .tag{color:var(--red)}.unsupported .tag{color:var(--amb)}.supported .tag{color:var(--grn)}
+  .issue{border-left:4px solid var(--line);padding:6px 10px;margin:8px 0;background:#fafafa;border-radius:0 6px 6px 0}
+  .issue.critical{border-color:#d92d20}.issue.major{border-color:#f79009}.issue.minor{border-color:#98a2b3}
+  .issue b{font-size:12px;letter-spacing:.03em}
+  .sev{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mute);margin-left:6px}
+  #sourceView{white-space:pre-wrap;font:13px/1.55 ui-monospace,Menlo,monospace;max-height:340px;overflow:auto}
+  mark{background:#cfe0ff;border-radius:3px;padding:0 1px}
+  .om{padding:8px 0;border-top:1px solid var(--line)}.om:first-of-type{border-top:0}
+  .empty{color:var(--mute)}
+  footer{margin-top:30px;color:var(--mute);font-size:12.5px;max-width:760px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>claimcheck</h1>
+  <p>Check an LLM-written clinical summary against its source note. Every claim gets a verdict and the evidence behind it.</p>
+</header>
+<main>
+  <div class="inputs">
+    <div><label for="source">Source note</label><textarea id="source" spellcheck="false" placeholder="Paste the original clinical note (de-identified)"></textarea></div>
+    <div><label for="summary">Generated summary</label><textarea id="summary" spellcheck="false" placeholder="Paste the summary to verify"></textarea></div>
+  </div>
+  <div class="bar">
+    <button class="primary" id="go">Check summary</button>
+    <button id="ex">Load example</button>
+    <span class="hint">Ctrl+Enter to run. Everything stays on this machine.</span>
+    <span id="err" role="alert"></span>
+  </div>
+
+  <section id="out" hidden aria-live="polite">
+    <div class="chips" id="chips"></div>
+    <div class="results">
+      <div class="card"><h2>Summary, claim by claim <span class="hint" style="text-transform:none;letter-spacing:0">(click a claim)</span></h2><div id="summaryView"></div></div>
+      <div>
+        <div class="card"><h2>Why</h2><div id="detail" class="empty">Select a highlighted claim.</div></div>
+        <div class="card" style="margin-top:16px"><h2>Evidence in source</h2><div id="sourceView"></div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Missing from the summary</h2><div id="omissions"></div></div>
+  </section>
+
+  <footer>Research prototype. Not a medical device and not clinically validated: it flags text that disagrees with, or is not supported by, the source note. A human must review every output. Do not paste identifiable patient data.</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const SYM = {contradicted:'✕', unsupported:'?', supported:'✓', unchecked:'–'};
+let report = null, srcText = '';
+
+function el(tag, cls, text){const e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e;}
+
+function marked(text, marks, build){            // render text with non-overlapping [start,end) marks as elements
+  const f = document.createDocumentFragment(); let pos = 0;
+  [...marks].sort((a,b)=>a.start-b.start).forEach(m=>{
+    if (m.start < pos) return;
+    if (m.start > pos) f.append(text.slice(pos, m.start));
+    f.append(build(m, text.slice(m.start, m.end))); pos = m.end;
+  });
+  if (pos < text.length) f.append(text.slice(pos));
+  return f;
+}
+
+function chip(t, cls){ $('chips').append(el('span','chip '+(cls||''),t)); }
+
+function render(r, summary){
+  report = r; const s = r.summary;
+  $('chips').replaceChildren();
+  chip({high:'HIGH RISK',medium:'MEDIUM RISK',low:'LOW RISK',none:'NO ISSUES FOUND'}[s.risk], s.risk==='none'?'grn':(s.risk==='low'?'amb':'red'));
+  chip(s.claims+' claims');
+  chip(s.supported+' supported','grn');
+  if (s.unsupported) chip(s.unsupported+' unsupported','amb');
+  if (s.contradicted) chip(s.contradicted+' contradicted','red');
+  if (s.omissions) chip(s.omissions+' omitted','red');
+
+  $('summaryView').replaceChildren(marked(summary, r.claims, (c, txt)=>{
+    const span = el('span','claim '+c.verdict); span.dataset.id = c.id; span.tabIndex = 0; span.setAttribute('role','button');
+    span.setAttribute('aria-label', c.verdict+': '+txt);
+    span.append(txt, el('span','tag',SYM[c.verdict]));
+    span.onclick = ()=>select(c.id); span.onkeydown = e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();select(c.id);} };
+    return span;
+  }));
+
+  const om = $('omissions'); om.replaceChildren();
+  if (!r.omissions.length) om.append(el('div','empty','Nothing safety-critical from the source is missing.'));
+  r.omissions.forEach(o=>{ const d = el('div','om'); const b = el('b',null,o.category.toUpperCase());
+    d.append(b, el('span','sev',o.severity), el('div',null,o.detail)); om.append(d); });
+
+  $('out').hidden = false;
+  const first = r.claims.find(c=>c.verdict==='contradicted') || r.claims.find(c=>c.verdict==='unsupported');
+  if (first) select(first.id); else { $('detail').className='empty'; $('detail').textContent='No flagged claims. Click any claim to see its evidence.'; $('sourceView').textContent = srcText; }
+}
+
+function select(id){
+  const c = report.claims[id];
+  document.querySelectorAll('.claim').forEach(n=>n.classList.toggle('sel', +n.dataset.id===id));
+  const d = $('detail'); d.className=''; d.replaceChildren();
+  d.append(el('div',null,'“'+c.text+'”'));
+  const v = el('p',null,'Verdict: '+c.verdict.toUpperCase()); v.style.fontWeight='700'; d.append(v);
+  if (!c.issues.length) d.append(el('div','empty', c.verdict==='supported' ? 'No conflicts or unsupported details found.' : 'Too little checkable content.'));
+  c.issues.forEach(i=>{ const x = el('div','issue '+i.severity); x.append(el('b',null,i.type+' · '+i.kind), el('span','sev',i.severity), el('div',null,i.detail)); d.append(x); });
+  const ev = c.issues.map(i=>i.evidence_idx).filter(x=>x!=null);
+  const marks = c.evidence.map(e=>({start:e.start,end:e.end, hot: ev.includes(e.idx)}));
+  $('sourceView').replaceChildren(marked(srcText, marks, (m,t)=>{ const k = el('mark',null,t); if(m.hot) k.style.background='#ffd6a8'; return k; }));
+  const hot = $('sourceView').querySelector('mark'); if (hot) hot.scrollIntoView({block:'nearest'});
+}
+
+async function run(){
+  const source = $('source').value.trim(), summary = $('summary').value.trim();
+  $('err').textContent = '';
+  if (!source || !summary){ $('err').textContent = 'Paste both a source note and a summary.'; return; }
+  $('go').disabled = true; $('go').textContent = 'Checking…';
+  try{
+    const res = await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source,summary})});
+    if(!res.ok) throw new Error(res.status===422 ? 'Input is empty or longer than 60,000 characters.' : 'Server error '+res.status);
+    srcText = source; render(await res.json(), summary);
+  }catch(e){ $('err').textContent = e.message; }
+  finally{ $('go').disabled=false; $('go').textContent='Check summary'; }
+}
+
+$('go').onclick = run;
+$('ex').onclick = async ()=>{ const e = await (await fetch('/api/example')).json(); $('source').value=e.source; $('summary').value=e.summary; run(); };
+document.addEventListener('keydown', e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='Enter') run(); });
+</script>
+</body>
+</html>
