@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 eval/results/
 work/
+dist/
+build/

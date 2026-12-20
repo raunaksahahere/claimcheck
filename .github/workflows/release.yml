@@ -1,0 +1,73 @@
+name: release
+# Builds installers on each OS (PyInstaller cannot cross-compile). Runs on a version tag, or by hand.
+# Tag example: git tag v0.2.0 && git push origin v0.2.0
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyinstaller ".[semantic]"
+      - run: python packaging/build.py
+      - run: packaging/build_deb.sh
+      - name: Smoke test
+        run: |
+          dist/claimcheck --version
+          sudo dpkg -i dist/claimcheck_*.deb
+          claimcheck --version
+          printf '2\n0\n' | claimcheck menu | grep -q "risk=high"
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: "dist/*.deb" }
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyinstaller ".[semantic]"
+      - run: python packaging/build.py
+      - run: dist\claimcheck.exe --version
+      - run: choco install innosetup -y --no-progress
+      - name: Build installer
+        shell: bash
+        run: |
+          VERSION=$(python -c "import re;print(re.search(r'version = \"(.+?)\"', open('pyproject.toml').read()).group(1))")
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "//DAppVersion=$VERSION" packaging/claimcheck.iss
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: "dist/claimcheck-setup-*.exe" }
+
+  macos:
+    strategy:
+      matrix:
+        os: [macos-14, macos-13]     # Apple silicon and Intel
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyinstaller ".[semantic]"
+      - run: python packaging/build.py
+      - run: dist/claimcheck --version
+      - run: packaging/build_pkg_macos.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: "macos-${{ matrix.os }}", path: "dist/*.pkg" }
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/**/*
+          body: "Research prototype. Not a medical device, not clinically validated. Installers are unsigned (see README)."

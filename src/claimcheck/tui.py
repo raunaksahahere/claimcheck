@@ -97,6 +97,8 @@ def run_menu(inp: Callable[[str], str] = input, out: Callable[[str], None] = pri
              color: bool | None = None) -> int:
     from .api_example import EXAMPLE
     color = sys.stdout.isatty() and os.environ.get("NO_COLOR") is None if color is None else color
+    if color and sys.platform == "win32":
+        os.system("")  # enables ANSI colours in the Windows console
     out(BANNER)
     last: dict | None = None
 
@@ -147,7 +149,8 @@ def run_menu(inp: Callable[[str], str] = input, out: Callable[[str], None] = pri
             try:
                 import uvicorn
             except ImportError:
-                out('The web interface needs: pip install "claimcheck[web]"')
+                out("The web interface is not part of the installed app. It is an optional extra of the Python "
+                    'package: pip install "claimcheck[web]"')
                 continue
             out("Serving at http://127.0.0.1:8000 (Ctrl+C to stop)")
             try:
