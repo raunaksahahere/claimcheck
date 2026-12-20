@@ -8,6 +8,9 @@ ARCH=$(uname -m)
 ROOT=build/pkgroot
 rm -rf "$ROOT"; mkdir -p "$ROOT/usr/local/bin"
 install -m 0755 dist/claimcheck "$ROOT/usr/local/bin/claimcheck"
+DOC="$ROOT/usr/local/share/doc/claimcheck"; mkdir -p "$DOC"
+for f in LICENSE NOTICE README.md; do install -m 0644 "$f" "$DOC/$f"; done
+install -m 0644 dist/THIRD_PARTY_NOTICES.txt "$DOC/THIRD_PARTY_NOTICES.txt"
 OUT="dist/claimcheck-${VERSION}-macos-${ARCH}.pkg"
 SIGN=()
 [ -n "${SIGN_ID:-}" ] && SIGN=(--sign "$SIGN_ID")

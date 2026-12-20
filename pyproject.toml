@@ -1,13 +1,30 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "claimcheck"
 version = "0.2.0"
 description = "Claim-level verification of LLM-generated clinical summaries against their source notes"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "raunaksahahere" }]
+keywords = ["clinical-nlp", "llm-evaluation", "hallucination-detection", "healthcare"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Healthcare Industry",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
 requires-python = ">=3.10"
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/raunaksahahere/claimcheck"
+Issues = "https://github.com/raunaksahahere/claimcheck/issues"
+Changelog = "https://github.com/raunaksahahere/claimcheck/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 web = ["fastapi>=0.110", "uvicorn>=0.29"]

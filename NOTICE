@@ -1,0 +1,14 @@
+claimcheck
+Copyright 2026 raunaksahahere
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It is a research prototype. It is not a medical device and has not been clinically validated.
+
+The source repository does not include any third-party code. Installers and binary releases bundle third-party
+software under its own licenses; see THIRD_PARTY_NOTICES.md (summary) and the THIRD_PARTY_NOTICES.txt that ships with
+each installer (full license texts).
+
+The optional semantic check downloads, on first use and only when requested, the model
+cross-encoder/nli-deberta-v3-xsmall (Apache-2.0, derived from microsoft/deberta-v3-xsmall, MIT) from the Hugging Face
+Hub. It is not distributed with claimcheck.

@@ -31,6 +31,9 @@ def main():
     cmd.append(str(ROOT / "packaging" / "entry.py"))
     print(" ".join(cmd))
     subprocess.check_call(cmd, cwd=ROOT)
+    # license texts of everything bundled; installers ship this file next to the binary
+    subprocess.check_call([sys.executable, str(ROOT / "packaging" / "gen_third_party.py"), "--full",
+                           str(ROOT / "dist" / "THIRD_PARTY_NOTICES.txt")], cwd=ROOT)
 
 
 if __name__ == "__main__":

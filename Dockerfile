@@ -1,10 +1,12 @@
 # Web/API image. Build with the NLI layer: docker build --build-arg EXTRAS=web,semantic -t claimcheck .
 FROM python:3.12-slim
+LABEL org.opencontainers.image.licenses="Apache-2.0" org.opencontainers.image.source="https://github.com/raunaksahahere/claimcheck"
 ARG EXTRAS=web
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HF_HOME=/models
 WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY src ./src
+COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md /licenses/
 RUN pip install ".[${EXTRAS}]" && useradd -r -u 10001 app && mkdir -p /models && chown app /models
 USER app
 EXPOSE 8000

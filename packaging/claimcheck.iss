@@ -18,11 +18,15 @@ OutputBaseFilename=claimcheck-setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 ChangesEnvironment=yes
+LicenseFile=..\LICENSE
 ArchitecturesInstallIn64BitMode=x64compatible
 
 [Files]
 Source: "..\dist\claimcheck.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\NOTICE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\claimcheck"; Filename: "{app}\claimcheck.exe"
