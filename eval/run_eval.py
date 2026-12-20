@@ -39,6 +39,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--semantic", action="store_true", help="enable the optional NLI layer")
     ap.add_argument("--show-errors", type=int, default=0, help="print N misclassified claims")
     a = ap.parse_args()
 
@@ -51,7 +52,7 @@ def main():
     shown = 0
     t0 = time.time()
     for c in cases:
-        rep = check(c["source"], c["summary"])
+        rep = check(c["source"], c["summary"], semantic=a.semantic)
         gt = c["sentences"]
         if len(gt) != len(rep["claims"]):
             misaligned += 1
@@ -75,7 +76,7 @@ def main():
     bp, br, bf1 = prf(btp, bfp, bfn)
     op, orc, of = prf(om_tp, om_fp, om_fn)
     res = {
-        "cases": a.n, "seed": a.seed, "misaligned_cases_skipped": misaligned,
+        "cases": a.n, "seed": a.seed, "semantic": a.semantic, "misaligned_cases_skipped": misaligned,
         "claims_evaluated": tp + fp + fn + tn,
         "claimcheck": {"precision": round(p, 3), "recall": round(r, 3), "f1": round(f, 3),
                        "false_positive_rate": round(fp / (fp + tn), 4) if fp + tn else 0},
@@ -89,7 +90,7 @@ def main():
     print(json.dumps(res, indent=2))
     out = Path(__file__).parent / "results"
     out.mkdir(exist_ok=True)
-    (out / f"seed{a.seed}.json").write_text(json.dumps(res, indent=2))
+    (out / f"seed{a.seed}{'_semantic' if a.semantic else ''}.json").write_text(json.dumps(res, indent=2))
 
 
 if __name__ == "__main__":

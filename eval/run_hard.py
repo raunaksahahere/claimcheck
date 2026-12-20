@@ -8,12 +8,12 @@ from claimcheck import check
 from hard_cases import CASES
 
 
-def evaluate(verbose=True):
+def evaluate(verbose=True, semantic=False):
     tp = fp = fn = tn = type_ok = 0
     om_tp = om_fp = om_fn = 0
     rows = []
     for c in CASES:
-        rep = check(c["source"], c["summary"])
+        rep = check(c["source"], c["summary"], semantic=semantic)
         for sub, want in c["expect"]:
             hits = [cl for cl in rep["claims"] if sub.lower() in cl["text"].lower()]
             assert len(hits) == 1, (c["name"], sub, len(hits))
@@ -46,4 +46,7 @@ def evaluate(verbose=True):
 
 
 if __name__ == "__main__":
-    evaluate()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--semantic", action="store_true", help="enable the optional NLI layer")
+    evaluate(semantic=ap.parse_args().semantic)
