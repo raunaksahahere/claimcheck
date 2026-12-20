@@ -1,0 +1,28 @@
+name: False alarm or missed error
+description: A clean claim was flagged, or a wrong claim passed
+labels: ["accuracy"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste real patient data.** Use an invented or fully de-identified example.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened
+      options: ["False alarm (clean claim flagged)", "Missed error (wrong claim passed)", "Wrong issue type"]
+    validations: { required: true }
+  - type: textarea
+    id: source
+    attributes: { label: Source note (invented or de-identified) }
+    validations: { required: true }
+  - type: textarea
+    id: summary
+    attributes: { label: Summary claim(s) }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: What you expected, and why }
+  - type: input
+    id: version
+    attributes: { label: "claimcheck version and whether --semantic was on", placeholder: "0.2.0, semantic off" }

@@ -1,0 +1,16 @@
+name: Bug or feature request
+description: Something broken, or something you would like
+body:
+  - type: markdown
+    attributes:
+      value: "Do not paste real patient data. For security problems use the Security tab, not a public issue."
+  - type: textarea
+    id: what
+    attributes: { label: What happened or what do you want }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce (for bugs) }
+  - type: input
+    id: env
+    attributes: { label: "Version, OS, how you installed it", placeholder: "0.2.0, Ubuntu 24.04, .deb" }
