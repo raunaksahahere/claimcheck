@@ -17,6 +17,8 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="verify a summary against its source note")
     c.add_argument("--source", required=True, help="path to source note (or - for stdin)")
     c.add_argument("--summary", required=True, help="path to generated summary")
+    c.add_argument("--semantic", action=argparse.BooleanOptionalAction, default=False,
+                   help="also run the optional NLI layer (pip install -e '.[semantic]'); default off")
     c.add_argument("--json", action="store_true", help="print the full JSON report")
     s = sub.add_parser("serve", help="run the web UI")
     s.add_argument("--host", default="127.0.0.1")
@@ -29,7 +31,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     rd = lambda p: sys.stdin.read() if p == "-" else Path(p).read_text()
-    rep = check(rd(a.source), rd(a.summary))
+    rep = check(rd(a.source), rd(a.summary), semantic=a.semantic)
+    if rep["semantic"]["notice"]:
+        print("NOTICE:", rep["semantic"]["notice"], file=sys.stderr)
     if a.json:
         print(json.dumps(rep, indent=2))
     else:

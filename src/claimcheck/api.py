@@ -29,11 +29,12 @@ Follow-up: neurology in 4 weeks""",
 class CheckRequest(BaseModel):
     source: str = Field(min_length=1, max_length=MAX_CHARS)
     summary: str = Field(min_length=1, max_length=MAX_CHARS)
+    semantic: bool = False
 
 
 @app.post("/api/check")
 def api_check(req: CheckRequest) -> dict:
-    return check(req.source, req.summary)
+    return check(req.source, req.summary, semantic=req.semantic)
 
 
 @app.get("/api/example")

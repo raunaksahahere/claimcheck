@@ -66,6 +66,7 @@
   <div class="bar">
     <button class="primary" id="go">Check summary</button>
     <button id="ex">Load example</button>
+    <label class="hint" style="display:inline-flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="sem"> Semantic check (NLI, optional, slower)</label>
     <span class="hint">Ctrl+Enter to run. Everything stays on this machine.</span>
     <span id="err" role="alert"></span>
   </div>
@@ -128,6 +129,7 @@ function render(r, summary){
     d.append(b, el('span','sev',o.severity), el('div',null,o.detail)); om.append(d); });
 
   $('out').hidden = false;
+  const sm = r.semantic||{}; $('err').textContent = sm.notice || ''; if (sm.active) $('err').textContent = 'Semantic layer on ('+sm.model+'). SEMANTIC issues come from an NLI model, not exact rules.';
   const first = r.claims.find(c=>c.verdict==='contradicted') || r.claims.find(c=>c.verdict==='unsupported');
   if (first) select(first.id); else { $('detail').className='empty'; $('detail').textContent='No flagged claims. Click any claim to see its evidence.'; $('sourceView').textContent = srcText; }
 }
@@ -152,7 +154,7 @@ async function run(){
   if (!source || !summary){ $('err').textContent = 'Paste both a source note and a summary.'; return; }
   $('go').disabled = true; $('go').textContent = 'Checking…';
   try{
-    const res = await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source,summary})});
+    const res = await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source,summary,semantic:$('sem').checked})});
     if(!res.ok) throw new Error(res.status===422 ? 'Input is empty or longer than 60,000 characters.' : 'Server error '+res.status);
     srcText = source; render(await res.json(), summary);
   }catch(e){ $('err').textContent = e.message; }
