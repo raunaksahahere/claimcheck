@@ -11,5 +11,5 @@ install -m 0755 dist/claimcheck "$ROOT/usr/local/bin/claimcheck"
 OUT="dist/claimcheck-${VERSION}-macos-${ARCH}.pkg"
 SIGN=()
 [ -n "${SIGN_ID:-}" ] && SIGN=(--sign "$SIGN_ID")
-pkgbuild --root "$ROOT" --identifier io.github.claimcheck --version "$VERSION" --install-location / "${SIGN[@]}" "$OUT"
+pkgbuild --root "$ROOT" --identifier io.github.claimcheck --version "$VERSION" --install-location / ${SIGN[@]+"${SIGN[@]}"} "$OUT"
 echo "built $OUT"
