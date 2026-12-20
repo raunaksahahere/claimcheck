@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "claimcheck $GITHUB_REF_NAME" \
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --latest --title "claimcheck $GITHUB_REF_NAME" \
               --notes "Research prototype. Not a medical device, not clinically validated. Installers are unsigned (see README)." || true
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber dist/*.deb
 
@@ -57,7 +57,7 @@ jobs:
         shell: bash
         run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "claimcheck $GITHUB_REF_NAME" \
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --latest --title "claimcheck $GITHUB_REF_NAME" \
               --notes "Research prototype. Not a medical device, not clinically validated. Installers are unsigned (see README)." || true
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber dist/claimcheck-setup-*.exe
 
@@ -80,6 +80,6 @@ jobs:
         shell: bash
         run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "claimcheck $GITHUB_REF_NAME" \
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --latest --title "claimcheck $GITHUB_REF_NAME" \
               --notes "Research prototype. Not a medical device, not clinically validated. Installers are unsigned (see README)." || true
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber dist/*.pkg
