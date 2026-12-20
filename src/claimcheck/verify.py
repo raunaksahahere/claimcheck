@@ -8,10 +8,15 @@ from .entities import Entities, Med, extract, is_negated, negation_ranges, _MED_
 from .retrieval import BM25
 from .text import STOPWORDS, Span, content_stems, split_sentences, stem
 
-GENERIC = set("""admit admitted admission patient discharge discharged hospital course stay treat treated presented
-present show showed found find report reported note noted remain remained receive received underwent undergo later
-give given start started continue continued year old male female man woman history diagnosis diagnosed
-condition improve improved improvement recover recovered stable overall""".split())
+_GENERIC_WORDS = """admit admitted admission patient discharge discharged hospital hospitalized course stay lasted treat
+treated presented present show showed found find report reported note noted remain remained receive received underwent
+undergo later give given start started continue continued year old male female man woman history diagnosis
+diagnosed condition improve improved improvement recover recovered stable overall dose dosage tablet tablets
+daily twice once three four times time nightly bedtime bid tid qid qhs prn weekly every morning evening
+week weeks day days month months hour hours follow followup held stopped discontinued increased decreased resumed
+added should see seen will would recommend recommended plan planned advise advised schedule scheduled appointment
+referred referral return instructions started given continues continued""".split()
+GENERIC = set(_GENERIC_WORDS) | {stem(w) for w in _GENERIC_WORDS}
 
 NEG_TOKEN_SKIP = set("""no not denies denied denying without negative never absent free ruled rules nor evidence nkda
 known""".split())
@@ -141,6 +146,9 @@ def _check_measures(ce: Entities, idx: SourceIndex, ev_idx: list[int]) -> list[I
         if same_label:
             if any(_same(m.value, cm.value) and _unit_ok(m.unit, cm.unit) for _, m in same_label):
                 continue
+            ev_sents = {i for i, _ in same_label}  # "1.3 mg/dL on admission and 1.5 at discharge": bare continuation value
+            if any(i in ev_sents and m.kind == cm.kind and m.unit is None and _same(m.value, cm.value) for i, m in src):
+                continue
             i, m = same_label[0]
             issues.append(Issue("NUMERIC", "contradicted", "major",
                                 f"{cm.label or 'value'}: summary {cm.raw}, source {m.raw}.", i))
@@ -202,7 +210,9 @@ def _check_negation(claim: str, idx: SourceIndex, ev_idx: list[int]) -> list[Iss
 
 
 def lexical_gap(claim: str, idx: SourceIndex) -> tuple[float, list[str]]:
-    stems = [t for t in dict.fromkeys(content_stems(claim)) if t not in GENERIC]
+    # medication names are verified by dedicated checks (and aliases like ASA/aspirin differ lexically)
+    no_meds = _MED_RE.sub(" ", claim)
+    stems = [t for t in dict.fromkeys(content_stems(no_meds)) if t not in GENERIC]
     if not stems:
         return 1.0, []
     missing = [t for t in stems if t not in idx.all_stems]
@@ -226,7 +236,8 @@ def verify_claim(claim: str, idx: SourceIndex, k: int = 3) -> tuple[str, list[Is
     ev_idx = [i for i, _ in ev]
     issues = _check_meds(claim, ce, idx) + _check_measures(ce, idx, ev_idx) + _check_negation(claim, idx, ev_idx)
     cov, missing = lexical_gap(claim, idx)
-    if not issues and cov < 0.5 and len(missing) >= 2:
+    verified = bool(ce.meds or ce.measures)  # entities already checked and clean -> demand more lexical evidence
+    if not issues and cov < 0.5 and len(missing) >= (3 if verified else 2):
         issues.append(Issue("UNSUPPORTED_FACT", "unsupported", "major",
                             "Not found in the source: " + ", ".join(missing[:5]) + ".",
                             ev_idx[0] if ev_idx else None))

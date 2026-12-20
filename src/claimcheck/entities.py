@@ -186,7 +186,7 @@ def extract(s: str) -> Entities:
         if cut:
             tail = tail[:cut.start()]
         pre = s[max(prev_end, a - 30):a]
-        pre = pre[max(pre.rfind(","), pre.rfind(".") if pre.rfind(".") > 0 else -1) + 1:]
+        pre = re.split(r",|;|\.|\band\b|\bbut\b|\bwhile\b", pre)[-1]
         for n, rx in _FREQ_RE:
             if rx.search(tail):
                 med.freq = n
@@ -195,8 +195,9 @@ def extract(s: str) -> Entities:
             q = _QH_RE.search(tail)
             if q:
                 med.freq = f"q{q.group(1) or q.group(2)}h"
+        post = re.split(r",|\band\b|\bbut\b|\bwhile\b", tail[:40])[0]
         for st, rx in _STATUS:
-            if rx.search(pre) or rx.search(tail[:40]):
+            if rx.search(pre) or rx.search(post):
                 med.status = st
                 if st == "stopped":
                     break

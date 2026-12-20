@@ -34,9 +34,26 @@ def stem(tok: str) -> str:
     return tok
 
 
+ABBR = {"ef": "ejection fraction", "lvef": "ejection fraction", "wbc": "white blood cell", "hgb": "hemoglobin",
+        "hb": "hemoglobin", "bp": "blood pressure", "hba1c": "hemoglobin a1c", "a1c": "hemoglobin a1c",
+        "gi": "gastrointestinal", "egd": "endoscopy", "inr": "inr", "dka": "diabetic ketoacidosis",
+        "ckd": "chronic kidney disease", "aki": "acute kidney injury", "chf": "heart failure", "hf": "heart failure",
+        "copd": "chronic obstructive pulmonary disease", "uti": "urinary tract infection", "pcp": "primary care",
+        "cr": "creatinine", "k": "potassium", "na": "sodium", "bun": "urea nitrogen", "htn": "hypertension",
+        "dm": "diabetes", "mi": "myocardial infarction", "pe": "pulmonary embolism", "cva": "stroke",
+        "ct": "ct", "mri": "mri", "afib": "atrial fibrillation", "af": "atrial fibrillation"}
+
+
+def expand_abbr(tokens: list[str]) -> list[str]:
+    out: list[str] = []
+    for t in tokens:
+        out.extend(ABBR.get(t, t).split())
+    return out
+
+
 def content_stems(text: str) -> list[str]:
     out = []
-    for t in tokenize(text):
+    for t in expand_abbr(tokenize(text)):
         if t in STOPWORDS or len(t) < 3 or t.replace(".", "").isdigit():
             continue
         out.append(stem(t))
@@ -60,7 +77,7 @@ def _boundaries(text: str) -> list[tuple[int, int]]:
             w = (word[0] if word else "").strip(".").lower()
             nxt = text[i + 1:i + 3].strip()
             is_list_num = bool(re.fullmatch(r"\d{1,2}", text[start:i].strip()))
-            if is_list_num:
+            if is_list_num or len(w) == 1:
                 cut = False
             elif c == "." and w in ABBREV and nxt[:1].isupper() is False:
                 cut = False

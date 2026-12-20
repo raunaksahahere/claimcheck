@@ -55,11 +55,17 @@ def find_omissions(source: str, summary: str) -> list[dict]:
             out.append(Omission("OMISSION", "medication", m.name, "major",
                                 f"Discharge medication {m.name}{dose} is not in the summary."))
 
-    for k in [k for k in sec if "allerg" in k]:
-        for m in extract(sec[k]).meds:
-            if not m.negated and m.name not in summ_lower and m.name not in summ_meds:
-                out.append(Omission("OMISSION", "allergy", m.name, "critical",
-                                    f"Allergy to {m.name} is in the source but not the summary."))
+    nkda_claimed = re.search(r"\bno known (?:drug )?allerg|\bnkda\b|\bno allerg", summary, re.I)
+    for k in [k for k in sec if "allerg" in k and not nkda_claimed]:  # NKDA claim is flagged as a contradiction instead
+        for item in re.split(r"[,;]", sec[k]):
+            item = re.sub(r"\(.*?\)", "", item).strip().lower()
+            if not item or re.search(r"\bno known\b|\bnkda\b|\bnka\b|\bnone\b|\bno allerg", item):
+                continue
+            meds = extract(item).meds
+            key = meds[0].name if meds else item.split()[0]
+            if key not in summ_lower and key not in summ_meds:
+                out.append(Omission("OMISSION", "allergy", key, "critical",
+                                    f"Allergy to {key} is in the source but not the summary."))
 
     fu = [k for k in sec if "follow" in k]
     if fu and "follow" not in summ_lower:
